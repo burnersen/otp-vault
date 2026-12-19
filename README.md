@@ -100,17 +100,11 @@ wails build -platform windows/amd64 -skipbindings -trimpath
 
 ## ☕ Support
 
-otp-vault is free and made in my spare time, on my own hardware and electricity bill. If it saved you time and you'd like to say thanks, you can [drop a little something in the tip jar on Ko-fi](https://ko-fi.com/burnersen), it keeps motivation and coffee flowing. ☕ Completely optional, and either way: thank you for using it!
+otp-vault is free and made in my spare time. If it helped you, a ⭐ or a [coffee on Ko-fi](https://ko-fi.com/burnersen) is very welcome, but completely optional.
 
 ## ⚠️ Disclaimer
 
-otp-vault is free hobby software, provided **"as is", without any warranty or condition of any kind**. It was built and tested with care, but you use it **at your own risk**. Keep an independent backup of your two-factor secrets (an encrypted export or the printed recovery sheet) and the recovery codes of your accounts: a lost master password cannot be recovered by anyone.
-
-Where this README describes what otp-vault does, checks or never does, that is how it is designed to work, not a promise or guarantee: software can have bugs, and systems, services and other programs do not always behave as expected. As far as the applicable law allows, the author is not liable for any damages or data loss arising from the use of this software. See sections 15 and 16 of the [license](LICENSE).
-
----
-
----
+otp-vault is free hobby software, provided "as is", without any warranty, at your own risk. Keep an independent backup of your two-factor secrets (an encrypted export or the printed recovery sheet) and the recovery codes of your accounts: a lost master password cannot be recovered by anyone. As far as the law allows, the author is not liable for any damages or data loss. See sections 15 and 16 of the [license](LICENSE).
 
 ## 📜 License
 
