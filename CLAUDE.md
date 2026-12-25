@@ -39,6 +39,8 @@ Security model: secrets never leave Go except in the details dialog (QR, secret)
 
 Without the Go proxy (cloud session): replace `golang.org/x/crypto` and `golang.org/x/sys` with clones of the same tags from GitHub and Wails with a stand-in module (kit `01`, section 3), then vet and test with the installed Go version.
 
+File dialogs always go through `a.pick` (`picker.go`): they run in a second process of otp-vault, never with Wails' own dialogs or an `<input type="file">`, both can end the whole program.
+
 See the head comment in `main.go`. Every method in `app.go` returns errors to the page only through `uiError` (first line message, second line hint), the technical cause goes to the log. A failure at start shows a message box (`showFatal`), never `log.Fatal`. The page is in `frontend/dist` (HTML, CSS, JS separate, no npm) and is checked with `frontend/*_check.js`. `logging.go`, `paths.go` and `files.go` are the same as in the other Go templates.
 
 ## Before every commit

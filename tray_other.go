@@ -4,12 +4,15 @@
 
 //go:build !windows
 
-// Stand-ins for other systems: the tray, the private clipboard and
-// autostart are Windows only. They exist so the logic and tests build
+// Stand-ins for other systems: the tray, the private clipboard, the file
+// dialogs and autostart are Windows only. They exist so the logic and tests build
 // under Linux (the CI tests there).
 package main
 
-import "log/slog"
+import (
+	"context"
+	"log/slog"
+)
 
 type trayHooks struct {
 	toggle, show, lock, quit func()
@@ -27,6 +30,9 @@ func stopTray()           {}
 
 func setClipboardSecret(string) (uint32, error) { return 0, errNoNativeClipboard }
 func clearClipboardIf(uint32)                   {}
+
+func nativePick(context.Context, pickRequest) ([]string, error) { return nil, errNoNativeClipboard }
+func pickerToFront()                                            {}
 
 func autostartEnabled() bool  { return false }
 func setAutostart(bool) error { return errNoNativeClipboard } // same meaning: Windows only

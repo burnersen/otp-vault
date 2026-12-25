@@ -25,6 +25,7 @@
 //	favicon.go       icons from the service's own website, on request
 //	settings.go      the switches of the settings page (JSON)
 //	tray_windows.go  tray icon, menu, Windows lock, private clipboard
+//	picker.go, picker_windows.go  file dialogs, in a process of their own
 //	supervisor_windows.go  restarts the window process after a crash
 //	window_state.go  remembered window size, restart rules
 //	internal/qr/     QR encoder (copy of rsc.io/qr, BSD)
@@ -54,6 +55,9 @@ var assets embed.FS
 const singleInstanceID = "otp-vault-6f1d2c7e-3b9a-4f58-9e21-8c4b7a0d5e13"
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == flagPicker {
+		os.Exit(runPicker()) // only a file dialog, see picker.go
+	}
 	minimized, selfTest := false, false
 	for _, arg := range os.Args[1:] {
 		switch arg {

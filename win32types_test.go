@@ -19,6 +19,7 @@ func TestWin32StructSizes(t *testing.T) {
 	}{
 		{"NOTIFYICONDATAW", unsafe.Sizeof(notifyIconData{}), 976},
 		{"WNDCLASSEXW", unsafe.Sizeof(wndClassEx{}), 80},
+		{"OPENFILENAMEW", unsafe.Sizeof(openFileName{}), 152},
 		{"MSG", unsafe.Sizeof(winMsg{}), 48},
 		{"POINT", unsafe.Sizeof(point{}), 8},
 	}
