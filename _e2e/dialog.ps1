@@ -1,5 +1,5 @@
 # Waits for a native file dialog, then types a path (or presses Escape).
-param([string]$Text)
+param([string]$Text, [switch]$WaitOnly)
 Add-Type @"
 using System; using System.Text; using System.Runtime.InteropServices;
 public class U { 
@@ -21,5 +21,6 @@ if($h -eq [IntPtr]::Zero){ Write-Host "NO DIALOG"; exit 2 }
 Start-Sleep -Milliseconds 1500
 $pidn=[int](([U]::Last -split ' pid ')[-1]); $pn=(Get-Process -Id $pidn).ProcessName
 Write-Host "dialog: $([U]::Last) ($pn)"
+if($WaitOnly){ Write-Host "PID=$pidn"; exit 0 }
 [void][U]::SetForegroundWindow($h); Start-Sleep -Milliseconds 300
 if($Text){ [System.Windows.Forms.SendKeys]::SendWait($Text); Start-Sleep -Milliseconds 300; [System.Windows.Forms.SendKeys]::SendWait("{ENTER}") } else { [System.Windows.Forms.SendKeys]::SendWait("{ESC}") }

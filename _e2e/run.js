@@ -22,6 +22,11 @@ function dialog(text) {
   const r = spawnSync("pwsh", ["-NoProfile", "-File", path.join(__dirname, "dialog.ps1"), "-Text", text], { encoding: "utf8" });
   console.log("  " + (r.stdout + r.stderr).trim());
 }
+function ps(file, ...args) {
+  const r = spawnSync("pwsh", ["-NoProfile", "-File", path.join(__dirname, file), ...args], { encoding: "utf8" });
+  const o = (r.stdout + r.stderr).trim(); console.log("  " + o); return o;
+}
+const waitDialog = () => ((/PID=(\d+)/.exec(ps("dialog.ps1", "-WaitOnly")) || [])[1]);
 async function scenario(name, port, f) {
   if (only && String(port) !== only) return;
   console.log("=== " + name);
@@ -37,13 +42,15 @@ async function scenario(name, port, f) {
 const qr = path.join(__dirname, "qr.png");
 const show = async (id) => console.log("  " + id + " = " + JSON.stringify(await page.evaluate((i) => { const e = document.getElementById(i); return e.value || e.textContent; }, id)).slice(0, 200));
 (async () => {
-  await scenario("add dialog, QR button, choose image", 9301, async () => {
-    await page.click("#btn-add"); await page.click("#entry-qr"); dialog(qr); await sleep(2500); await show("entry-issuer"); await show("entry-error");
-    await page.click("#entry-save"); await sleep(1500); await show("count-label");
+  const open = async () => { await page.click("#btn-add"); await page.click("#entry-qr"); };
+  await scenario("choose, cancel, choose, save", 9301, async () => {
+    await open(); dialog(qr); await sleep(1500); await show("entry-issuer"); await page.click("#entry-qr"); dialog(""); await sleep(1000);
+    await page.click("#entry-qr"); dialog(qr); await sleep(1000); await show("entry-error"); await page.click("#entry-save"); await sleep(1000); await show("count-label");
+    await page.click("#btn-import"); await page.click("#import-choose"); dialog(qr); await sleep(1500); await show("import-found");
   });
-  await scenario("add dialog, QR button, cancel", 9302, async () => { await page.click("#btn-add"); await page.click("#entry-qr"); dialog(""); });
-  await scenario("import dialog, choose files", 9303, async () => { await page.click("#btn-import"); await page.click("#import-choose"); dialog(qr); await sleep(2500); await show("import-found"); });
-  await scenario("five times in a row", 9304, async () => { await page.click("#btn-add"); for (let i = 0; i < 5; i++) { await page.click("#entry-qr"); dialog(i % 2 ? "" : qr); await sleep(1500); if (exited) return; } });
-  await scenario("no native dialog, file set directly", 9305, async () => { await page.click("#btn-add"); await page.click("#entry-qr", { trial: true }); await page.evaluate(() => { document.getElementById("import-file").dataset.target = "entry"; }); await page.setInputFiles("#import-file", qr); await sleep(1500); await show("entry-issuer"); });
+  await scenario("crash inside the file dialog", 9302, async () => { await open(); ps("act.ps1", "crash", waitDialog()); await sleep(3000); if (!exited) { await show("entry-error"); await page.click("#entry-qr"); dialog(qr); await sleep(1500); await show("entry-issuer"); } });
+  await scenario("tray toggle twice while the dialog is open", 9303, async () => { await open(); waitDialog(); ps("act.ps1", "toggle", "0"); await sleep(800); ps("act.ps1", "toggle", "0"); await sleep(800); dialog(qr); await sleep(1500); await show("entry-issuer"); });
+  await scenario("second start while the dialog is open", 9304, async () => { await open(); waitDialog(); spawnSync(exe, [], { env: { ...process.env, E2E_PORT: "9399", OTP_VAULT_HOME: home, OTP_VAULT_SUPERVISED: "1" }, timeout: 8000 }); await sleep(800); dialog(qr); await sleep(1500); await show("entry-issuer"); });
+  await scenario("minimise and restore while the dialog is open", 9305, async () => { await open(); waitDialog(); ps("act.ps1", "minimise", "0"); await sleep(800); dialog(qr); await sleep(1000); ps("act.ps1", "restore", "0"); await sleep(1000); await show("entry-issuer"); });
   process.exit(0);
 })();
