@@ -2,15 +2,16 @@ const { chromium } = require("playwright-core");
 const { spawn, spawnSync, execSync } = require("child_process");
 const fs = require("fs"), path = require("path"), os = require("os");
 const exe = path.resolve(process.argv[2]);
+const only = process.argv[3];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let app, exited, out, page, browser, home;
 async function start(port) {
   home = fs.mkdtempSync(path.join(os.tmpdir(), "otpv-"));
   out = ""; exited = null;
-  app = spawn(exe, [], { env: { ...process.env, OTP_VAULT_HOME: home, OTP_VAULT_SUPERVISED: "1", WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=" + port } });
+  app = spawn(exe, [], { env: { ...process.env, E2E_PORT: String(port), OTP_VAULT_HOME: home, OTP_VAULT_SUPERVISED: "1", WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=" + port } });
   app.stdout.on("data", (d) => (out += d)); app.stderr.on("data", (d) => (out += d));
   app.on("exit", (c, s) => (exited = { c, s }));
-  for (let i = 0; i < 60; i++) { try { browser = await chromium.connectOverCDP("http://127.0.0.1:" + port); break; } catch { await sleep(500); } }
+  for (let i = 0; i < 60; i++) { try { browser = await chromium.connectOverCDP("http://127.0.0.1:" + port); break; } catch { await sleep(250); } }
   page = browser.contexts()[0].pages()[0];
   page.on("pageerror", (e) => console.log("  pageerror", e.message));
   await page.waitForSelector("#lock-pw", { state: "visible" });
@@ -22,6 +23,7 @@ function dialog(text) {
   console.log("  " + (r.stdout + r.stderr).trim());
 }
 async function scenario(name, port, f) {
+  if (only && String(port) !== only) return;
   console.log("=== " + name);
   try { await start(port); await f(); await sleep(2500); } catch (e) { console.log("  error: " + e.message.split("\n")[0]); }
   if (exited) console.log("  >>> PROGRAM DIED code", exited.c, exited.s); else console.log("  program alive");
