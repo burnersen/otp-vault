@@ -48,9 +48,27 @@ const show = async (id) => console.log("  " + id + " = " + JSON.stringify(await 
     await page.click("#entry-qr"); dialog(qr); await sleep(1000); await show("entry-error"); await page.click("#entry-save"); await sleep(1000); await show("count-label");
     await page.click("#btn-import"); await page.click("#import-choose"); dialog(qr); await sleep(1500); await show("import-found");
   });
-  await scenario("crash inside the file dialog", 9302, async () => { await open(); ps("act.ps1", "crash", waitDialog()); await sleep(3000); if (!exited) { await show("entry-error"); await page.click("#entry-qr"); dialog(qr); await sleep(1500); await show("entry-issuer"); } });
+  await scenario("crash inside the file dialog", 9302, async () => { await open(); ps("act.ps1", "crash", waitDialog()); await sleep(3000); if (!exited) { await show("entry-error"); await page.click("#entry-qr"); dialog(qr); await sleep(1500); await show("entry-issuer"); await show("entry-error"); } });
   await scenario("tray toggle twice while the dialog is open", 9303, async () => { await open(); waitDialog(); ps("act.ps1", "toggle", "0"); await sleep(800); ps("act.ps1", "toggle", "0"); await sleep(800); dialog(qr); await sleep(1500); await show("entry-issuer"); });
   await scenario("second start while the dialog is open", 9304, async () => { await open(); waitDialog(); spawnSync(exe, [], { env: { ...process.env, E2E_PORT: "9399", OTP_VAULT_HOME: home, OTP_VAULT_SUPERVISED: "1" }, timeout: 8000 }); await sleep(800); dialog(qr); await sleep(1500); await show("entry-issuer"); });
   await scenario("minimise and restore while the dialog is open", 9305, async () => { await open(); waitDialog(); ps("act.ps1", "minimise", "0"); await sleep(800); dialog(qr); await sleep(1000); ps("act.ps1", "restore", "0"); await sleep(1000); await show("entry-issuer"); });
+  await scenario("save dialog: write, crash, cancel; second click while open", 9306, async () => {
+    await open(); waitDialog(); await page.click("#entry-qr"); await sleep(500); await show("entry-error"); dialog(qr); await sleep(1500); await page.click("#entry-save"); await sleep(800);
+    const go = (name) => page.evaluate((n) => { window.res = "waiting"; window.go.main.App.Export({ kind: "csv", ids: [], password: "", title: "Save " + n, sheet: {} }).then((p) => (window.res = "saved " + p), (e) => (window.res = "error " + e)); }, name);
+    const res = async () => { await sleep(1000); console.log("  export: " + await page.evaluate(() => window.res)); };
+    await go("a"); dialog(path.join(home, "out")); await res(); console.log("  out.csv lines: " + fs.readFileSync(path.join(home, "out.csv"), "utf8").trim().split("\n").length);
+    await go("b"); ps("act.ps1", "crash", waitDialog()); await res();
+    await go("c"); dialog(""); await res();
+  });
+  await scenario("several files, icon, quit while a dialog is open", 9307, async () => {
+    fs.writeFileSync(path.join(home, "a.txt"), "otpauth://totp/Eins:me?secret=JBSWY3DPEHPK3PXP\n"); fs.copyFileSync(qr, path.join(home, "b.png")); fs.copyFileSync(qr, path.join(home, "c c.png"));
+    await page.click("#btn-import"); await page.click("#import-choose"); dialog(home); await sleep(700); dialog('"b.png" "c c.png"'); await sleep(1500);
+    await show("import-found"); await page.click("#import-commit"); await sleep(1500); await show("count-label");
+    const icon = () => page.evaluate(async () => (await window.go.main.App.List())[0].icon.slice(0, 30));
+    await page.click("button.icon-btn", { timeout: 3000 }).catch(() => console.log("  no menu button"));
+    await page.evaluate(() => document.querySelector('#card-menu [data-act=iconFile]').click()); dialog(qr); await sleep(1500); console.log("  icon: " + await icon());
+    await page.click("#btn-add"); await page.click("#entry-qr"); waitDialog(); await page.evaluate(() => { window.go.main.App.Quit(); }).catch(() => {}); await sleep(2000);
+    console.log("  processes left: " + spawnSync("pwsh", ["-NoProfile", "-Command", "(Get-Process otp-vault -EA SilentlyContinue | Measure-Object).Count"], { encoding: "utf8" }).stdout.trim());
+  });
   process.exit(0);
 })();

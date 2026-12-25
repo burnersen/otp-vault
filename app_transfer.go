@@ -8,8 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // ---- import ---------------------------------------------------------------
@@ -208,16 +206,18 @@ func (a *App) Export(req ExportRequest) (string, error) {
 	if req.Kind == exportPDF {
 		name = fmt.Sprintf("otp-vault-sheet-%s.pdf", a.now().Format("2006-01-02"))
 	}
-	path, err := wailsruntime.SaveFileDialog(a.ctx, wailsruntime.SaveDialogOptions{
-		Title: req.Title, DefaultFilename: name,
-		Filters: []wailsruntime.FileFilter{{DisplayName: f.filter, Pattern: "*." + f.ext}},
-	})
+	paths, err := a.pick(pickRequest{Save: true, Title: req.Title, Name: name, Ext: f.ext,
+		Filters: []pickFilter{{Name: f.filter, Pattern: "*." + f.ext}}})
+	if errors.Is(err, errPickerBusy) {
+		return "", a.pickError(err)
+	}
 	if err != nil {
 		return "", a.uiError(userError(err, "The save dialog did not open", "Try again."))
 	}
-	if path == "" {
+	if len(paths) == 0 {
 		return "", nil
 	}
+	path := paths[0]
 	if !strings.HasSuffix(strings.ToLower(path), "."+f.ext) {
 		path += "." + f.ext
 	}

@@ -26,7 +26,6 @@
     query: "",
     editing: null,   // entry being edited, null when adding
     menuFor: null,   // entry id of the open card menu
-    iconFor: null,   // entry id waiting for an icon file
     importText: "",
     importFormat: "",
     preview: null,   // ImportPreview
@@ -551,9 +550,7 @@
           render();
           break;
         case "iconFile":
-          state.iconFor = id;
-          el("icon-file").value = "";
-          el("icon-file").click();
+          await chooseIcon(id);
           break;
         case "iconRemove":
           replaceEntry(await call("SetIcon", id, ""));
@@ -580,15 +577,44 @@
     });
   }
 
-  async function iconFileChosen() {
-    const f = el("icon-file").files[0];
-    if (!f || !state.iconFor) return;
+  // Go shows the file dialog, in a process of its own (picker.go). Never use
+  // a file input of the page: its dialog runs inside otp-vault, and a
+  // crash in it ends the program. Empty when cancelled.
+  async function pickFiles(kind, title) {
+    const list = await call("PickFiles", kind, title) || [];
+    return list.map((f) => {
+      const raw = atob(f.data);
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      return new File([bytes], f.name, { type: f.type });
+    });
+  }
+
+  async function chooseIcon(id) {
+    const f = (await pickFiles("icon", t("card.iconFile")))[0];
+    if (!f) return;
+    replaceEntry(await call("SetIcon", id, await readAsDataURL(f)));
+    render();
+  }
+
+  // The QR button of the add dialog.
+  async function chooseEntryQR() {
+    el("entry-error").textContent = "";
     try {
-      let url = await readAsDataURL(f);
-      if (/^data:application\/octet-stream/.test(url) && /\.ico$/i.test(f.name)) url = url.replace(/^data:[^;]*/, "data:image/x-icon");
-      replaceEntry(await call("SetIcon", state.iconFor, url));
-      render();
-    } catch (err) { showError(err); }
+      const f = (await pickFiles("qr", t("entry.qrImage")))[0];
+      if (!f || el("dlg-entry").hidden) return;
+      const data = await decodeImage(f).catch(() => null);
+      if (data) { el("entry-secret").value = data; await parseSecret(); }
+      else el("entry-error").textContent = t("import.noQr", { file: f.name });
+    } catch (err) { setInlineError("entry-error", err); }
+  }
+
+  async function chooseImportFiles() {
+    el("import-error").textContent = "";
+    try {
+      const files = await pickFiles("import", t("import.files"));
+      if (files.length && !el("dlg-import").hidden) await importFiles(files);
+    } catch (err) { setInlineError("import-error", err); }
   }
 
   // ---- add and edit -------------------------------------------------------------
@@ -1137,7 +1163,6 @@
     el("btn-lock").onclick = () => call("Lock").catch(showError);
 
     el("card-menu").querySelectorAll("button[data-act]").forEach((b) => { b.onclick = () => menuAction(b.dataset.act); });
-    el("icon-file").addEventListener("change", iconFileChosen);
     document.addEventListener("click", (ev) => {
       if (!el("card-menu").hidden && !el("card-menu").contains(ev.target)) closeMenu();
     });
@@ -1146,25 +1171,13 @@
     el("entry-cancel").onclick = closeDialog;
     el("entry-secret").addEventListener("input", secretChanged);
     el("entry-kind").addEventListener("change", kindChanged);
-    el("entry-qr").onclick = () => { el("import-file").dataset.target = "entry"; el("import-file").accept = "image/*"; el("import-file").value = ""; el("import-file").click(); };
+    el("entry-qr").onclick = chooseEntryQR;
 
     el("details-close").onclick = closeDialog;
 
     el("import-cancel").onclick = closeDialog;
     el("import-read").onclick = readImport;
-    el("import-choose").onclick = () => { el("import-file").dataset.target = "import"; el("import-file").accept = ""; el("import-file").value = ""; el("import-file").click(); };
-    el("import-file").addEventListener("change", async () => {
-      const files = [...el("import-file").files];
-      if (el("import-file").dataset.target === "entry") {
-        const f = files[0];
-        if (!f) return;
-        const data = await decodeImage(f).catch(() => null);
-        if (data) { el("entry-secret").value = data; parseSecret(); }
-        else el("entry-error").textContent = t("import.noQr", { file: f.name });
-        return;
-      }
-      importFiles(files);
-    });
+    el("import-choose").onclick = chooseImportFiles;
     el("import-step-password").addEventListener("submit", (ev) => { ev.preventDefault(); runImport(state.importText, el("import-pw").value); });
     el("import-pw-back").onclick = () => showImportStep("input");
     el("import-back").onclick = () => { state.preview = null; call("CancelImport").catch(() => {}); showImportStep("input"); };

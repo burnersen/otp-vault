@@ -59,6 +59,11 @@ type App struct {
 	clipSet   func(text string) (uint32, error)
 	clipClean func(seq uint32)
 
+	// The file dialogs of Windows (picker.go); tests replace pickNative.
+	picking    sync.Mutex // held while a dialog is open
+	pickNative func(ctx context.Context, req pickRequest) ([]string, error)
+	pickFront  func()
+
 	// emit sends an event to the page; tests replace it.
 	emit func(name string, data ...any)
 }
@@ -73,6 +78,9 @@ func NewApp(paths appPaths, logger *slog.Logger) *App {
 
 		clipSet:   setClipboardSecret,
 		clipClean: clearClipboardIf,
+
+		pickNative: nativePick,
+		pickFront:  pickerToFront,
 	}
 	a.settings, a.warning = loadSettings(filepath.Join(paths.DataDir, settingsName))
 	if a.warning != "" {

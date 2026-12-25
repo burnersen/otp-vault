@@ -43,6 +43,7 @@ const de = OTPV.TEXTS.de;
   check("index.html loads jsQR, i18n.js, app.js in this order", order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])), order);
   check("no inline script in index.html", !/<script>[\s\S]*?<\/script>/.test(html));
   check("no inline style or handlers in index.html (CSP)", !/\sstyle="|\son[a-z]+="/.test(html));
+  check("no file input: its dialog could take the program down (picker.go)", !/type="file"/.test(html) && !/type\s*=\s*"file"/.test(js));
   check("nothing is set as HTML (names could inject code)", !/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(js));
   check("the page has a Content-Security-Policy", /Content-Security-Policy/.test(html));
 }

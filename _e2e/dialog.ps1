@@ -11,7 +11,7 @@ public class U {
  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
  public static string Last="";
- public static IntPtr Find(){ IntPtr r=IntPtr.Zero; EnumWindows((h,l)=>{ var s=new StringBuilder(99); GetClassName(h,s,99); if(s.ToString()=="#32770"&&IsWindowVisible(h)){ var t=new StringBuilder(200); GetWindowText(h,t,200); uint p; GetWindowThreadProcessId(h,out p); Last=t+" pid "+p; r=h; return false;} return true;}, IntPtr.Zero); return r; }
+ public static IntPtr Find(){ IntPtr r=IntPtr.Zero; EnumWindows((h,l)=>{ var s=new StringBuilder(99); GetClassName(h,s,99); if(s.ToString()=="#32770"&&IsWindowVisible(h)){ var t=new StringBuilder(200); GetWindowText(h,t,200); uint p; GetWindowThreadProcessId(h,out p); try { if(System.Diagnostics.Process.GetProcessById((int)p).ProcessName!="otp-vault") return true; } catch { return true; } Last=t+" pid "+p; r=h; return false;} return true;}, IntPtr.Zero); return r; }
 }
 "@
 Add-Type -AssemblyName System.Windows.Forms
