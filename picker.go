@@ -25,6 +25,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 	"unicode/utf16"
 )
 
@@ -209,9 +210,19 @@ func (a *App) pick(req pickRequest) ([]string, error) {
 		return nil, errPickerBusy
 	}
 	defer a.picking.Unlock()
-	ctx := a.ctx
-	if ctx == nil {
-		ctx = context.Background()
+	return a.pickNative(a.pickCtx, req)
+}
+
+// closePicker ends an open dialog when the program quits, or it would stay
+// on the screen alone. It waits a moment, so its process is really gone.
+func (a *App) closePicker() {
+	a.pickCancel()
+	for range 50 {
+		if a.picking.TryLock() {
+			a.picking.Unlock()
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
-	return a.pickNative(ctx, req)
+	a.logger.Warn("the file dialog did not close")
 }

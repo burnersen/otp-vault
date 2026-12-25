@@ -137,3 +137,23 @@ func TestReadPickedLimit(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+// Quitting closes an open dialog instead of leaving it on the screen.
+func TestQuitClosesDialog(t *testing.T) {
+	a := testApp(t)
+	opened, closed := make(chan struct{}), make(chan struct{})
+	a.pickNative = func(ctx context.Context, _ pickRequest) ([]string, error) {
+		close(opened)
+		<-ctx.Done()
+		close(closed)
+		return nil, nil
+	}
+	go a.PickFiles("qr", "")
+	<-opened
+	a.closePicker()
+	select {
+	case <-closed:
+	default:
+		t.Fatal("closePicker returned before the dialog was gone")
+	}
+}
