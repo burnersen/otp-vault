@@ -23,4 +23,4 @@ $pidn=[int](([U]::Last -split ' pid ')[-1]); $pn=(Get-Process -Id $pidn).Process
 Write-Host "dialog: $([U]::Last) ($pn)"
 if($WaitOnly){ Write-Host "PID=$pidn"; exit 0 }
 [void][U]::SetForegroundWindow($h); Start-Sleep -Milliseconds 300
-if($Text){ [System.Windows.Forms.SendKeys]::SendWait($Text); Start-Sleep -Milliseconds 300; [System.Windows.Forms.SendKeys]::SendWait("{ENTER}") } else { [System.Windows.Forms.SendKeys]::SendWait("{ESC}") }
+if($Text){ [System.Windows.Forms.SendKeys]::SendWait(($Text -replace '[+^%~(){}]','{$0}')); Start-Sleep -Milliseconds 300; [System.Windows.Forms.SendKeys]::SendWait("{ENTER}") } else { [System.Windows.Forms.SendKeys]::SendWait("{ESC}") }

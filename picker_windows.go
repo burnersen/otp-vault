@@ -175,7 +175,7 @@ func showFileDialog(req pickRequest) ([]string, error) {
 		}
 		return nil, nil // cancelled
 	}
-	return splitPicked(buf), nil
+	return splitPicked(buf, req.Multi && !req.Save), nil
 }
 
 // pickerOwner makes an invisible window in the middle of the otp-vault

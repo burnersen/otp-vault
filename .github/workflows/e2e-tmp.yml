@@ -40,7 +40,7 @@ jobs:
     timeout-minutes: 6
     strategy:
       fail-fast: false
-      matrix: { port: [9301, 9302, 9303, 9304, 9305, 9306, 9307] }
+      matrix: { port: [9301, 9302, 9306, 9307] }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8

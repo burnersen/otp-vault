@@ -19,16 +19,18 @@ import (
 func TestSplitPicked(t *testing.T) {
 	cases := []struct {
 		name, buf string
+		multi     bool
 		want      []string
 	}{
-		{"cancelled", "\x00\x00", nil},
-		{"one file", "C:\\Bilder\\Häuslich 😀.png\x00\x00\x00", []string{`C:\Bilder\Häuslich 😀.png`}},
-		{"several", "C:\\Exports\x00a.json\x00b c.png\x00\x00rest", []string{`C:\Exports\a.json`, `C:\Exports\b c.png`}},
-		{"several in the root", "D:\\\x00a.txt\x00b.txt\x00\x00", []string{`D:\a.txt`, `D:\b.txt`}},
-		{"no end", "C:\\a.txt", []string{`C:\a.txt`}},
+		{"cancelled", "\x00\x00", true, nil},
+		{"one file", "C:\\Bilder\\Häuslich 😀.png\x00\x00\x00", true, []string{`C:\Bilder\Häuslich 😀.png`}},
+		{"several", "C:\\Exports\x00a.json\x00b c.png\x00\x00rest", true, []string{`C:\Exports\a.json`, `C:\Exports\b c.png`}},
+		{"several in the root", "D:\\\x00a.txt\x00b.txt\x00\x00", true, []string{`D:\a.txt`, `D:\b.txt`}},
+		{"no end", "C:\\a.txt", true, []string{`C:\a.txt`}},
+		{"rest of the suggested name", "C:\\a.csv\x0026-12-25.csv\x00", false, []string{`C:\a.csv`}},
 	}
 	for _, c := range cases {
-		if got := splitPicked(utf16.Encode([]rune(c.buf))); !slices.Equal(got, c.want) {
+		if got := splitPicked(utf16.Encode([]rune(c.buf)), c.multi); !slices.Equal(got, c.want) {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
 	}

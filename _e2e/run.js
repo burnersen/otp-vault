@@ -65,7 +65,7 @@ const show = async (id) => console.log("  " + id + " = " + JSON.stringify(await 
     await page.click("#btn-import"); await page.click("#import-choose"); dialog(home); await sleep(700); dialog('"b.png" "c c.png"'); await sleep(1500);
     await show("import-found"); await page.click("#import-commit"); await sleep(1500); await show("count-label");
     const icon = () => page.evaluate(async () => (await window.go.main.App.List())[0].icon.slice(0, 30));
-    await page.click("button.icon-btn", { timeout: 3000 }).catch(() => console.log("  no menu button"));
+    await page.locator("button.icon-btn").last().click({ timeout: 3000 }).catch(() => console.log("  no menu button"));
     await page.evaluate(() => document.querySelector('#card-menu [data-act=iconFile]').click()); dialog(qr); await sleep(1500); console.log("  icon: " + await icon());
     await page.click("#btn-add"); await page.click("#entry-qr"); waitDialog(); await page.evaluate(() => { window.go.main.App.Quit(); }).catch(() => {}); await sleep(2000);
     console.log("  processes left: " + spawnSync("pwsh", ["-NoProfile", "-Command", "(Get-Process otp-vault -EA SilentlyContinue | Measure-Object).Count"], { encoding: "utf8" }).stdout.trim());

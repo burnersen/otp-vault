@@ -82,8 +82,10 @@ func filterText(filters []pickFilter) []uint16 {
 }
 
 // splitPicked reads the buffer a file dialog fills: either one full path, or
-// the folder followed by the names in it, all ended by a NUL.
-func splitPicked(buf []uint16) []string {
+// the folder followed by the names in it, all ended by a NUL. Without multi
+// only the first text counts: behind a path shorter than the suggested name
+// the rest of that name is still in the buffer.
+func splitPicked(buf []uint16, multi bool) []string {
 	var parts []string
 	for start := 0; start < len(buf); {
 		end := start
@@ -95,6 +97,9 @@ func splitPicked(buf []uint16) []string {
 		}
 		parts = append(parts, string(utf16.Decode(buf[start:end])))
 		start = end + 1
+		if !multi {
+			break
+		}
 	}
 	if len(parts) < 2 {
 		return parts
