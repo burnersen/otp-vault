@@ -1,0 +1,26 @@
+# Temporary: reproduce the crash when choosing a QR image.
+name: E2E (temporary)
+on:
+  push:
+    branches: ['claude/cool-dijkstra-b3arij']
+    paths: ['_e2e/**', '.github/workflows/e2e-tmp.yml']
+permissions:
+  contents: read
+jobs:
+  e2e:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@v7
+        with: { node-version: '22' }
+      - shell: bash
+        run: |
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+          wails build -platform windows/amd64 -skipbindings -trimpath
+          cd _e2e && npm init -y >/dev/null && npm install --no-save playwright-core
+      - shell: bash
+        timeout-minutes: 12
+        run: node _e2e/run.js build/bin/otp-vault.exe
