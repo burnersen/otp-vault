@@ -12,11 +12,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+      - id: exe
+        uses: actions/cache@v5
+        with: { path: build/bin/otp-vault.exe, key: "e2e-exe-${{ hashFiles('*.go', 'go.sum', 'internal/**', 'frontend/dist/**', '.github/workflows/e2e-tmp.yml') }}" }
       - uses: actions/setup-go@v7
+        if: steps.exe.outputs.cache-hit != 'true'
         with: { go-version-file: go.mod }
       # Test build only: Wails has no option for browser arguments, so a copy
       # of it opens the debugging port named in E2E_PORT.
       - shell: bash
+        if: steps.exe.outputs.cache-hit != 'true'
         run: |
           go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
           go mod download

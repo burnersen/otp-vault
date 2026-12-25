@@ -12,7 +12,7 @@ async function start(port) {
   app.stdout.on("data", (d) => (out += d)); app.stderr.on("data", (d) => (out += d));
   app.on("exit", (c, s) => (exited = { c, s }));
   for (let i = 0; i < 60; i++) { try { browser = await chromium.connectOverCDP("http://127.0.0.1:" + port); break; } catch { await sleep(250); } }
-  page = browser.contexts()[0].pages()[0];
+  for (let i = 0; i < 80 && !(page = browser.contexts()[0].pages()[0]); i++) await sleep(250);
   page.on("pageerror", (e) => console.log("  pageerror", e.message));
   await page.waitForSelector("#lock-pw", { state: "visible" });
   await page.fill("#lock-pw", "correct horse battery"); await page.fill("#lock-pw2", "correct horse battery");
